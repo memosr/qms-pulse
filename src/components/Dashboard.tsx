@@ -8,7 +8,7 @@ import DeployToken from "@/components/DeployToken";
 type Block = {
   height: number;
   timestamp: string;
-  difficulty: string;
+  difficulty: string | null;
   finality: string;
   txCount: number;
   gasUsedPct: number;
@@ -18,6 +18,8 @@ type Block = {
 type Tab = "overview" | "charts" | "deploy";
 
 const EXPLORER = "https://testnet.qmsscan.io";
+const POLL_MS = 20000;
+const REQUEST_TIMEOUT_MS = 15000;
 const sci = (v?: string) => (v ? Number(v).toExponential(3) : "-");
 
 export default function Dashboard() {
@@ -30,27 +32,45 @@ export default function Dashboard() {
 
   useEffect(() => {
     let alive = true;
+    let inFlight: AbortController | null = null;
+
     const load = async () => {
+      // Önceki istek bitmediyse veya sekme gizliyse yeni istek atma
+      if (inFlight || document.visibilityState === "hidden") return;
+      const ctrl = new AbortController();
+      inFlight = ctrl;
+      const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
       try {
-        const r = await fetch("/api/pulse");
+        const r = await fetch("/api/pulse", { signal: ctrl.signal });
         const d = await r.json();
         if (!alive) return;
-        if (d.error) setError(d.error);
+        if (!r.ok || d.error || !Array.isArray(d.blocks)) setError(d.error ?? `HTTP ${r.status}`);
         else {
           setBlocks(d.blocks);
           setError(null);
         }
       } catch (e) {
         if (alive) setError(String(e));
+      } finally {
+        clearTimeout(timer);
+        inFlight = null;
       }
     };
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+
     load();
-    const id = setInterval(load, 20000);
+    const id = setInterval(load, POLL_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      inFlight?.abort();
       clearInterval(id);
       clearInterval(tick);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -66,7 +86,7 @@ export default function Dashboard() {
   const stats = [
     { label: t.latestBlock, value: blocks[0] ? `#${blocks[0].height.toLocaleString("en-US")}` : "-" },
     { label: t.avgBlockTime, value: avgBlockTime ? `${avgBlockTime.toFixed(1)} s` : "-" },
-    { label: t.difficulty, value: blocks.find((b) => b.difficulty !== "0")?.difficulty ?? "-" },
+    { label: t.difficulty, value: blocks.find((b) => b.difficulty)?.difficulty ?? "-" },
     { label: t.finalized, value: blocks.length ? `${finalizedPct.toFixed(0)}%` : "-" },
     { label: t.bestObjective, value: best !== null ? best.toExponential(3) : "-" },
   ];
@@ -167,7 +187,7 @@ export default function Dashboard() {
                             ? `${Math.max(0, Math.round((now - new Date(b.timestamp).getTime()) / 1000))} ${t.secondsAgo}`
                             : "-"}
                         </td>
-                        <td>{b.difficulty === "0" ? "-" : b.difficulty}</td>
+                        <td>{b.difficulty ?? "-"}</td>
                         <td className="font-mono">{sci(b.qubo?.objectiveValue)}</td>
                         <td>{b.txCount}</td>
                         <td>

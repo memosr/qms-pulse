@@ -12,7 +12,7 @@ import {
 
 type Point = {
   height: number;
-  difficulty: string;
+  difficulty: string | null;
   qubo: { objectiveValue: string } | null;
 };
 
@@ -41,7 +41,7 @@ export default function Charts({ blocks, labels }: { blocks: Point[]; labels: La
   const data = [...blocks].reverse().map((b) => ({
     height: b.height,
     objective: b.qubo ? Number(b.qubo.objectiveValue) / 1e18 : null,
-    difficulty: b.difficulty === "0" ? null : Number(b.difficulty),
+    difficulty: b.difficulty ? Number(b.difficulty) : null,
   }));
 
   return (
