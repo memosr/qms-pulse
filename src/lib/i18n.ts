@@ -3,6 +3,10 @@ export type Lang = "en" | "tr";
 export const dict = {
   en: {
     subtitle: "Live Proof-of-Useful-Work dashboard for QMS Testnet",
+    tabOverview: "Overview",
+    tabCharts: "Charts",
+    tabDeploy: "Deploy",
+    deploySoon: "Token deploy is coming soon.",
     latestBlock: "Latest block",
     avgBlockTime: "Avg block time",
     difficulty: "Difficulty",
@@ -29,6 +33,10 @@ export const dict = {
   },
   tr: {
     subtitle: "QMS Testnet için canlı Proof-of-Useful-Work paneli",
+    tabOverview: "Genel Bakış",
+    tabCharts: "Grafikler",
+    tabDeploy: "Deploy",
+    deploySoon: "Token oluşturma yakında geliyor.",
     latestBlock: "Son blok",
     avgBlockTime: "Ort. blok süresi",
     difficulty: "Zorluk",
