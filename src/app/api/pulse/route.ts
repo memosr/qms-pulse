@@ -1,6 +1,6 @@
 import { getLatestBlocks, getQubo, type BlockSummary, type Qubo } from "@/lib/qms";
 
-const LIMIT = 20; // son 20 blok
+const LIMIT = 40; // son 40 blok
 const BATCH = 5;  // aynı anda en fazla 5 istek
 
 export async function GET() {
@@ -14,6 +14,7 @@ export async function GET() {
         chunk.map((b) => getQubo(b.height).catch(() => null))
       );
       chunk.forEach((b, j) => result.push({ ...b, qubo: qubos[j] }));
+      await new Promise((r) => setTimeout(r, 250));
     }
 
     return Response.json({ blocks: result });

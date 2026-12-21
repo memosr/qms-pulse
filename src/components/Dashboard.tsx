@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dict, type Lang } from "@/lib/i18n";
+import Charts from "@/components/Charts";
 
 type Block = {
   height: number;
@@ -101,6 +102,11 @@ export default function Dashboard() {
             </div>
           ))}
         </section>
+
+        <Charts
+          blocks={blocks}
+          labels={{ objective: t.chartObjective, objectiveHint: t.chartObjectiveHint, difficulty: t.chartDifficulty }}
+        />
 
         <section className="mt-6 rounded-xl border border-cyan-900 bg-cyan-950/40 p-5">
           <h2 className="font-semibold text-cyan-300">{t.whatTitle}</h2>
