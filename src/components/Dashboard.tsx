@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { dict, type Lang } from "@/lib/i18n";
 import Charts from "@/components/Charts";
+import DeployToken from "@/components/DeployToken";
 
 type Block = {
   height: number;
@@ -196,11 +197,7 @@ export default function Dashboard() {
           />
         )}
 
-        {tab === "deploy" && (
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-slate-400">
-            {t.deploySoon}
-          </section>
-        )}
+        {tab === "deploy" && <DeployToken lang={lang} />}
 
         <footer className="mt-8 text-center text-xs text-slate-500">
           {t.footer} ·{" "}
