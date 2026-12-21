@@ -19,6 +19,7 @@ type Tab = "overview" | "charts" | "deploy";
 
 const EXPLORER = "https://testnet.qmsscan.io";
 const POLL_MS = 20000;
+const FILL_POLL_MS = 10000; // QUBO kapsamı eksikken daha sık yokla
 const REQUEST_TIMEOUT_MS = 15000;
 const sci = (v?: string) => (v ? Number(v).toExponential(3) : "-");
 
@@ -33,13 +34,21 @@ export default function Dashboard() {
   useEffect(() => {
     let alive = true;
     let inFlight: AbortController | null = null;
+    let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const schedule = (ms: number) => {
+      clearTimeout(pollTimer);
+      if (alive) pollTimer = setTimeout(load, ms);
+    };
 
     const load = async () => {
-      // Önceki istek bitmediyse veya sekme gizliyse yeni istek atma
-      if (inFlight || document.visibilityState === "hidden") return;
+      // Önceki istek bitmediyse bekle; sekme gizliyse istek atma
+      if (inFlight) return;
+      if (document.visibilityState === "hidden") return schedule(POLL_MS);
       const ctrl = new AbortController();
       inFlight = ctrl;
       const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+      let complete = false;
       try {
         const r = await fetch("/api/pulse", { signal: ctrl.signal });
         const d = await r.json();
@@ -48,12 +57,14 @@ export default function Dashboard() {
         else {
           setBlocks(d.blocks);
           setError(null);
+          complete = d.blocks.every((b: Block) => b.qubo);
         }
       } catch (e) {
         if (alive) setError(String(e));
       } finally {
         clearTimeout(timer);
         inFlight = null;
+        schedule(complete ? POLL_MS : FILL_POLL_MS);
       }
     };
 
@@ -62,13 +73,12 @@ export default function Dashboard() {
     };
 
     load();
-    const id = setInterval(load, POLL_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
       inFlight?.abort();
-      clearInterval(id);
+      clearTimeout(pollTimer);
       clearInterval(tick);
       document.removeEventListener("visibilitychange", onVisible);
     };

@@ -140,3 +140,24 @@ export async function getQubo(height: number): Promise<Qubo> {
 
   return parseQubo((await getJson(`/v1/blocks/${height}/qubo`)) as RawQubo, height);
 }
+
+// Hangi blokların QUBO'su hazır, süreç içinde tutulur. "use cache" isabet edip etmeyeceğini
+// önceden söylemediği için istek bütçesi bu dizine göre dağıtılır.
+const MAX_KNOWN_QUBOS = 500;
+const knownQubos = new Map<number, Qubo>();
+
+export const knownQubo = (height: number): Qubo | null => knownQubos.get(height) ?? null;
+
+export async function loadQubo(height: number): Promise<Qubo | null> {
+  try {
+    const q = await getQubo(height);
+    knownQubos.set(height, q);
+    if (knownQubos.size > MAX_KNOWN_QUBOS) {
+      const oldest = knownQubos.keys().next().value;
+      if (oldest !== undefined) knownQubos.delete(oldest);
+    }
+    return q;
+  } catch {
+    return null;
+  }
+}
