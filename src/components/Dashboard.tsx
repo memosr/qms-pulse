@@ -5,6 +5,7 @@ import { dict, type Dict, type Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
 import { EXPLORER_URL, FAUCET_URL, GITHUB_URL } from "@/lib/chain";
 import { formatCompact, formatDecimal, formatInt, formatPct, formatSci, minBigInt } from "@/lib/format";
+import { useLang } from "@/hooks/useLang";
 import { usePulse } from "@/hooks/usePulse";
 import BlocksTable from "@/components/BlocksTable";
 import Charts from "@/components/Charts";
@@ -42,7 +43,7 @@ function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";
 
 export default function Dashboard() {
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useLang();
   const [tab, setTab] = useState<Tab>("overview");
   const { blocks, hasError, now } = usePulse();
   const t = dict[lang];
