@@ -1,128 +1,92 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { dict, type Lang } from "@/lib/i18n";
+import { useState, type KeyboardEvent } from "react";
+import { dict, type Dict, type Lang } from "@/lib/i18n";
+import type { PulseBlock } from "@/lib/qms";
+import { EXPLORER_URL, FAUCET_URL, GITHUB_URL } from "@/lib/chain";
+import { formatCompact, formatDecimal, formatInt, formatPct, formatSci, minBigInt } from "@/lib/format";
+import { usePulse } from "@/hooks/usePulse";
+import BlocksTable from "@/components/BlocksTable";
 import Charts from "@/components/Charts";
 import DeployToken from "@/components/DeployToken";
 
-type Block = {
-  height: number;
-  timestamp: string;
-  difficulty: string | null;
-  finality: string;
-  txCount: number;
-  gasUsedPct: number;
-  qubo: { objectiveValue: string; problemSize: number; instanceHash: string } | null;
-};
+const TABS = ["overview", "charts", "deploy"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_LABEL: Record<Tab, keyof Dict> = { overview: "tabOverview", charts: "tabCharts", deploy: "tabDeploy" };
+const LANGS: Lang[] = ["en", "tr"];
 
-type Tab = "overview" | "charts" | "deploy";
+type Stat = { label: string; value: string; title?: string };
 
-const EXPLORER = "https://testnet.qmsscan.io";
-const POLL_MS = 20000;
-const FILL_POLL_MS = 10000; // QUBO kapsamı eksikken daha sık yokla
-const REQUEST_TIMEOUT_MS = 15000;
-const sci = (v?: string) => (v ? Number(v).toExponential(3) : "-");
+function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
+  const newest = blocks[0];
+  const oldest = blocks[blocks.length - 1];
+  const avgBlockTime =
+    blocks.length > 1 ? (Date.parse(newest.timestamp) - Date.parse(oldest.timestamp)) / (blocks.length - 1) / 1000 : 0;
+  const finalizedShare = blocks.length ? blocks.filter((b) => b.finality === "finalized").length / blocks.length : 0;
+  const best = minBigInt(blocks.flatMap((b) => (b.qubo ? [b.qubo.objectiveValue] : [])));
+  const difficulty = blocks.find((b) => b.difficulty)?.difficulty ?? null;
+
+  return [
+    { label: t.latestBlock, value: newest ? `#${formatInt(newest.height, lang)}` : "-" },
+    { label: t.avgBlockTime, value: avgBlockTime ? `${formatDecimal(avgBlockTime, lang)} ${t.secondsUnit}` : "-" },
+    {
+      label: t.difficulty,
+      value: difficulty ? formatCompact(difficulty, lang) : "-",
+      title: difficulty ?? undefined,
+    },
+    { label: t.finalized, value: blocks.length ? formatPct(finalizedShare, lang) : "-" },
+    { label: t.bestObjective, value: formatSci(best), title: best?.toString() },
+  ];
+}
+
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";
 
 export default function Dashboard() {
   const [lang, setLang] = useState<Lang>("en");
   const [tab, setTab] = useState<Tab>("overview");
-  const [blocks, setBlocks] = useState<Block[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(0);
+  const { blocks, hasError, now } = usePulse();
   const t = dict[lang];
+  const stats = buildStats(blocks, t, lang);
 
-  useEffect(() => {
-    let alive = true;
-    let inFlight: AbortController | null = null;
-    let pollTimer: ReturnType<typeof setTimeout> | undefined;
+  // WAI-ARIA sekme deseni: ok tuşları, Home ve End ile sekmeler arasında gezinme
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.indexOf(tab);
+    const next =
+      e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length]
+      : e.key === "ArrowLeft" ? TABS[(i - 1 + TABS.length) % TABS.length]
+      : e.key === "Home" ? TABS[0]
+      : e.key === "End" ? TABS[TABS.length - 1]
+      : null;
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
 
-    const schedule = (ms: number) => {
-      clearTimeout(pollTimer);
-      if (alive) pollTimer = setTimeout(load, ms);
-    };
-
-    const load = async () => {
-      // Önceki istek bitmediyse bekle; sekme gizliyse istek atma
-      if (inFlight) return;
-      if (document.visibilityState === "hidden") return schedule(POLL_MS);
-      const ctrl = new AbortController();
-      inFlight = ctrl;
-      const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
-      let complete = false;
-      try {
-        const r = await fetch("/api/pulse", { signal: ctrl.signal });
-        const d = await r.json();
-        if (!alive) return;
-        if (!r.ok || d.error || !Array.isArray(d.blocks)) setError(d.error ?? `HTTP ${r.status}`);
-        else {
-          setBlocks(d.blocks);
-          setError(null);
-          complete = d.blocks.every((b: Block) => b.qubo);
-        }
-      } catch (e) {
-        if (alive) setError(String(e));
-      } finally {
-        clearTimeout(timer);
-        inFlight = null;
-        schedule(complete ? POLL_MS : FILL_POLL_MS);
-      }
-    };
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") load();
-    };
-
-    load();
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      inFlight?.abort();
-      clearTimeout(pollTimer);
-      clearInterval(tick);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-
-  const times = blocks.map((b) => new Date(b.timestamp).getTime());
-  const avgBlockTime =
-    blocks.length > 1 ? (times[0] - times[times.length - 1]) / (blocks.length - 1) / 1000 : 0;
-  const finalizedPct = blocks.length
-    ? (blocks.filter((b) => b.finality === "finalized").length / blocks.length) * 100
-    : 0;
-  const objs = blocks.filter((b) => b.qubo).map((b) => Number(b.qubo!.objectiveValue));
-  const best = objs.length ? Math.min(...objs) : null;
-
-  const stats = [
-    { label: t.latestBlock, value: blocks[0] ? `#${blocks[0].height.toLocaleString("en-US")}` : "-" },
-    { label: t.avgBlockTime, value: avgBlockTime ? `${avgBlockTime.toFixed(1)} s` : "-" },
-    { label: t.difficulty, value: blocks.find((b) => b.difficulty)?.difficulty ?? "-" },
-    { label: t.finalized, value: blocks.length ? `${finalizedPct.toFixed(0)}%` : "-" },
-    { label: t.bestObjective, value: best !== null ? best.toExponential(3) : "-" },
-  ];
-
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: t.tabOverview },
-    { id: "charts", label: t.tabCharts },
-    { id: "deploy", label: t.tabDeploy },
+  const footerLinks = [
+    { href: FAUCET_URL, label: t.footerFaucet },
+    { href: EXPLORER_URL, label: t.footerExplorer },
+    { href: GITHUB_URL, label: "GitHub" },
   ];
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="mx-auto max-w-6xl px-4 py-10">
+    <main className="min-h-screen">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <header className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold sm:text-3xl">
               QMS <span className="text-cyan-400">Pulse</span>
             </h1>
-            <p className="mt-1 text-slate-400">{t.subtitle}</p>
+            <p className="mt-1 text-sm text-slate-400 sm:text-base">{t.subtitle}</p>
           </div>
-          <div className="flex rounded-lg border border-slate-700 p-1 text-sm">
-            {(["en", "tr"] as Lang[]).map((l) => (
+          <div role="group" aria-label={t.languageLabel} className="flex shrink-0 rounded-lg border border-slate-700 p-1 text-sm">
+            {LANGS.map((l) => (
               <button
                 key={l}
+                type="button"
+                aria-pressed={lang === l}
                 onClick={() => setLang(l)}
-                className={`rounded-md px-3 py-1 ${lang === l ? "bg-cyan-500 text-slate-950" : "text-slate-300"}`}
+                className={`rounded-md px-3 py-1 ${focusRing} ${lang === l ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"}`}
               >
                 {l.toUpperCase()}
               </button>
@@ -130,110 +94,85 @@ export default function Dashboard() {
           </div>
         </header>
 
-        <nav className="mb-6 flex gap-2 border-b border-slate-800">
-          {tabs.map((x) => (
+        <div role="tablist" aria-label={t.tabsLabel} onKeyDown={onTabKey} className="mb-6 flex gap-1 border-b border-slate-800 sm:gap-2">
+          {TABS.map((id) => (
             <button
-              key={x.id}
-              onClick={() => setTab(x.id)}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-                tab === x.id
-                  ? "border-cyan-400 text-cyan-300"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+              key={id}
+              id={`tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              aria-controls={`panel-${id}`}
+              tabIndex={tab === id ? 0 : -1}
+              onClick={() => setTab(id)}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium sm:px-4 ${focusRing} ${
+                tab === id ? "border-cyan-400 text-cyan-300" : "border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
-              {x.label}
+              {t[TAB_LABEL[id]]}
             </button>
           ))}
-        </nav>
+        </div>
 
-        {error && <p className="mb-4 rounded-lg bg-red-950 p-3 text-red-300">{t.error}</p>}
-        {!blocks.length && !error && tab !== "deploy" && <p className="text-slate-400">{t.loading}</p>}
-
-        {tab === "overview" && (
-          <>
-            <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
-              {stats.map((s) => (
-                <div key={s.label} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                  <p className="text-xs text-slate-400">{s.label}</p>
-                  <p className="mt-2 text-xl font-semibold">{s.value}</p>
-                </div>
-              ))}
-            </section>
-
-            <section className="mt-6 rounded-xl border border-cyan-900 bg-cyan-950/40 p-5">
-              <h2 className="font-semibold text-cyan-300">{t.whatTitle}</h2>
-              <p className="mt-2 text-sm text-slate-300">{t.whatBody}</p>
-            </section>
-
-            <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-4">
-              <h2 className="mb-3 font-semibold">{t.recentBlocks}</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-left text-slate-400">
-                    <tr>
-                      <th className="py-2">{t.block}</th>
-                      <th>{t.age}</th>
-                      <th>{t.difficulty}</th>
-                      <th>{t.objective}</th>
-                      <th>{t.txs}</th>
-                      <th>{t.status}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {blocks.map((b) => (
-                      <tr key={b.height} className="border-t border-slate-800">
-                        <td className="py-2">
-                          <a
-                            href={`${EXPLORER}/block/${b.height}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-cyan-400 hover:underline"
-                          >
-                            #{b.height}
-                          </a>
-                        </td>
-                        <td>
-                          {now
-                            ? `${Math.max(0, Math.round((now - new Date(b.timestamp).getTime()) / 1000))} ${t.secondsAgo}`
-                            : "-"}
-                        </td>
-                        <td>{b.difficulty ?? "-"}</td>
-                        <td className="font-mono">{sci(b.qubo?.objectiveValue)}</td>
-                        <td>{b.txCount}</td>
-                        <td>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs ${
-                              b.finality === "finalized"
-                                ? "bg-emerald-900 text-emerald-300"
-                                : "bg-amber-900 text-amber-300"
-                            }`}
-                          >
-                            {b.finality === "finalized" ? t.finalizedLabel : t.pending}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
+        {hasError && (
+          <p role="alert" className="mb-4 rounded-lg bg-red-950 p-3 text-red-300">
+            {t.error}
+          </p>
+        )}
+        {!blocks.length && !hasError && tab !== "deploy" && (
+          <p role="status" className="text-slate-400">
+            {t.loading}
+          </p>
         )}
 
-        {tab === "charts" && (
-          <Charts
-            blocks={blocks}
-            labels={{ objective: t.chartObjective, objectiveHint: t.chartObjectiveHint, difficulty: t.chartDifficulty }}
-          />
-        )}
+        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === "overview" && (
+            <>
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
+                {stats.map((s, i) => (
+                  <div
+                    key={s.label}
+                    className={`min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4 ${
+                      i === stats.length - 1 ? "col-span-2 md:col-span-1" : ""
+                    }`}
+                  >
+                    <p className="text-xs text-slate-400">{s.label}</p>
+                    <p className="mt-2 truncate text-lg font-semibold sm:text-xl" title={s.title ?? s.value}>
+                      {s.value}
+                    </p>
+                  </div>
+                ))}
+              </section>
 
-        {tab === "deploy" && <DeployToken lang={lang} />}
+              <section className="mt-6 rounded-xl border border-cyan-900 bg-cyan-950/40 p-5">
+                <h2 className="font-semibold text-cyan-300">{t.whatTitle}</h2>
+                <p className="mt-2 text-sm text-slate-300">{t.whatBody}</p>
+              </section>
 
-        <footer className="mt-8 text-center text-xs text-slate-500">
-          {t.footer} ·{" "}
-          <a href="https://github.com/memosr/qms-pulse" className="hover:underline">
-            GitHub
-          </a>
+              <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <h2 className="mb-3 font-semibold">{t.recentBlocks}</h2>
+                <BlocksTable blocks={blocks} now={now} t={t} lang={lang} />
+              </section>
+            </>
+          )}
+
+          {tab === "charts" && <Charts blocks={blocks} t={t} lang={lang} />}
+
+          {tab === "deploy" && <DeployToken t={t} lang={lang} />}
+        </div>
+
+        <footer className="mt-8 space-y-2 text-center text-xs text-slate-400">
+          <p>{t.footer}</p>
+          <p className="flex flex-wrap justify-center gap-x-2">
+            {footerLinks.map((link, i) => (
+              <span key={link.href}>
+                {i > 0 && <span aria-hidden>· </span>}
+                <a href={link.href} target="_blank" rel="noopener noreferrer" className={`hover:text-slate-200 hover:underline ${focusRing}`}>
+                  {link.label}
+                </a>
+              </span>
+            ))}
+          </p>
         </footer>
       </div>
     </main>

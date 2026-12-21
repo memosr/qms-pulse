@@ -9,14 +9,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { Dict, Lang } from "@/lib/i18n";
+import type { PulseBlock } from "@/lib/qms";
+import { formatCompact, formatDecimal, formatInt } from "@/lib/format";
 
-type Point = {
-  height: number;
-  difficulty: string | null;
-  qubo: { objectiveValue: string } | null;
-};
-
-type Labels = { objective: string; objectiveHint: string; difficulty: string };
+type Props = { blocks: PulseBlock[]; t: Dict; lang: Lang };
 
 const tooltipStyle = {
   backgroundColor: "#0f172a",
@@ -27,7 +24,7 @@ const tooltipStyle = {
 
 function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4">
       <h2 className="font-semibold">{title}</h2>
       {hint && <p className="text-xs text-slate-400">{hint}</p>}
       <div className="mt-3 h-56">{children}</div>
@@ -35,7 +32,7 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
   );
 }
 
-export default function Charts({ blocks, labels }: { blocks: Point[]; labels: Labels }) {
+export default function Charts({ blocks, t, lang }: Props) {
   if (!blocks.length) return null;
 
   const data = [...blocks].reverse().map((b) => ({
@@ -44,28 +41,58 @@ export default function Charts({ blocks, labels }: { blocks: Point[]; labels: La
     difficulty: b.difficulty ? Number(b.difficulty) : null,
   }));
 
+  const blockLabel = (h: unknown) => `${t.block} #${formatInt(Number(h), lang)}`;
+  const compact = (v: unknown) => formatCompact(String(v), lang);
+
   return (
     <section className="mt-6 grid gap-4 md:grid-cols-2">
-      <Card title={labels.objective} hint={labels.objectiveHint}>
+      <Card title={t.chartObjective} hint={t.chartObjectiveHint}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid stroke="#1e293b" />
             <XAxis dataKey="height" stroke="#64748b" fontSize={11} />
-            <YAxis stroke="#64748b" fontSize={11} domain={["auto", "auto"]} tickFormatter={(v) => Number(v).toFixed(1)} />
-            <Tooltip contentStyle={tooltipStyle} formatter={(v) => Number(v).toFixed(2)} />
-            <Line type="linear" dataKey="objective" stroke="#22d3ee" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+            <YAxis
+              stroke="#64748b"
+              fontSize={11}
+              domain={["auto", "auto"]}
+              tickFormatter={(v) => formatDecimal(Number(v), lang)}
+            />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              labelFormatter={blockLabel}
+              formatter={(v) => formatDecimal(Number(v), lang, 2)}
+            />
+            <Line
+              type="linear"
+              dataKey="objective"
+              name={t.objective}
+              stroke="#22d3ee"
+              strokeWidth={2}
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </Card>
 
-      <Card title={labels.difficulty}>
+      <Card title={t.chartDifficulty}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid stroke="#1e293b" />
             <XAxis dataKey="height" stroke="#64748b" fontSize={11} />
-            <YAxis stroke="#64748b" fontSize={11} domain={["auto", "auto"]} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Line type="stepAfter" dataKey="difficulty" stroke="#a78bfa" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+            <YAxis stroke="#64748b" fontSize={11} domain={["auto", "auto"]} tickFormatter={compact} />
+            <Tooltip contentStyle={tooltipStyle} labelFormatter={blockLabel} formatter={compact} />
+            <Line
+              type="stepAfter"
+              dataKey="difficulty"
+              name={t.difficulty}
+              stroke="#a78bfa"
+              strokeWidth={2}
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </Card>

@@ -4,8 +4,7 @@ import {
   isRateLimited,
   knownQubo,
   loadQubo,
-  type BlockSummary,
-  type Qubo,
+  type PulseBlock,
 } from "@/lib/qms";
 
 const LIMIT = 40;          // son 40 blok
@@ -45,7 +44,7 @@ export async function GET() {
     };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-    const result: Array<BlockSummary & { qubo: Qubo | null }> = blocks.map((b) => ({
+    const result: PulseBlock[] = blocks.map((b) => ({
       ...b,
       qubo: knownQubo(b.height),
     }));

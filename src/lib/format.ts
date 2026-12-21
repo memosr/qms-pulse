@@ -1,0 +1,46 @@
+import { formatEther } from "viem";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const LOCALES: Record<Lang, string> = { en: "en-US", tr: "tr-TR" };
+
+export const formatInt = (n: number, lang: Lang): string => n.toLocaleString(LOCALES[lang]);
+
+// Çok büyük sayıları kısa gösterir (ör. 1,2 Mn); tam değer title ile verilebilir
+export const formatCompact = (value: string, lang: Lang): string =>
+  new Intl.NumberFormat(LOCALES[lang], { notation: "compact", maximumFractionDigits: 2 }).format(Number(value));
+
+// QUBO sonucu ~10^21 büyüklüğünde; gösterimde 3 anlamlı basamak yeterli
+export const formatSci = (value?: string | bigint | null): string =>
+  value === undefined || value === null ? "-" : Number(value).toExponential(3);
+
+export const formatDecimal = (n: number, lang: Lang, digits = 1): string =>
+  new Intl.NumberFormat(LOCALES[lang], { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+
+// TR'de yüzde işareti başa gelir (%95); Intl bunu kendisi halleder
+export const formatPct = (ratio: number, lang: Lang): string =>
+  new Intl.NumberFormat(LOCALES[lang], { style: "percent", maximumFractionDigits: 0 }).format(ratio);
+
+const QMS_DIGITS = 4;
+const QMS_MIN_SHOWN = 10 ** -QMS_DIGITS;
+
+export function formatQms(wei: bigint, lang: Lang): string {
+  const fmt = new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: QMS_DIGITS });
+  const value = Number(formatEther(wei));
+  // Gas maliyeti çoğu zaman 0,0001'in altında; "0" yerine "<0,0001" göster
+  return value > 0 && value < QMS_MIN_SHOWN ? `<${fmt.format(QMS_MIN_SHOWN)}` : fmt.format(value);
+}
+
+export function formatAge(seconds: number, t: Dict): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} ${t.ageSeconds}`;
+  if (s < 3600) return `${Math.floor(s / 60)} ${t.ageMinutes}`;
+  return `${Math.floor(s / 3600)} ${t.ageHours}`;
+}
+
+// Number'a çevirmeden, BigInt ile hassas karşılaştırma
+export function minBigInt(values: string[]): bigint | null {
+  return values.reduce<bigint | null>((min, v) => {
+    const b = BigInt(v);
+    return min === null || b < min ? b : min;
+  }, null);
+}

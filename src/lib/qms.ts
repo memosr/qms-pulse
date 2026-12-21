@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
+import { EXPLORER_URL as EXPLORER } from "@/lib/chain";
 
-const EXPLORER = "https://testnet.qmsscan.io";
 const HEADERS = { "User-Agent": "qms-pulse (github.com/memosr/qms-pulse)" };
 const FETCH_TIMEOUT_MS = 8000;
 const DEFAULT_COOLDOWN_MS = 30_000;
@@ -12,13 +12,6 @@ export type BlockSummary = {
   difficulty: string | null;
   finality: string;
   txCount: number;
-  gasUsedPct: number;
-  reward: {
-    miner: string;
-    burnt: string;
-    finalization: string;
-    finalizationProof: string;
-  } | null;
 };
 
 export type Qubo = {
@@ -27,19 +20,15 @@ export type Qubo = {
   instanceHash: string;
 };
 
+// /api/pulse yanıtındaki blok; istemci de bu tipi kullanır
+export type PulseBlock = BlockSummary & { qubo: Qubo | null };
+
 type RawBlock = {
   height?: unknown;
   timestamp?: unknown;
   difficulty?: unknown;
   finality?: unknown;
   transactions_count?: unknown;
-  gas_used_percentage?: unknown;
-  reward_breakdown?: {
-    miner?: unknown;
-    burnt?: unknown;
-    finalization?: unknown;
-    finalization_proof?: unknown;
-  } | null;
 };
 
 type RawQubo = {
@@ -78,28 +67,17 @@ async function getJson(path: string): Promise<unknown> {
 
 const isIntString = (v: unknown): v is string => typeof v === "string" && /^-?\d+$/.test(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const str = (v: unknown) => (typeof v === "string" ? v : "0");
 
 function parseBlock(b: RawBlock): BlockSummary | null {
   if (!isNum(b.height) || typeof b.timestamp !== "string" || Number.isNaN(Date.parse(b.timestamp))) {
     return null;
   }
-  const r = b.reward_breakdown;
   return {
     height: b.height,
     timestamp: b.timestamp,
     difficulty: isIntString(b.difficulty) && b.difficulty !== "0" ? b.difficulty : null,
     finality: typeof b.finality === "string" ? b.finality : "unknown",
     txCount: isNum(b.transactions_count) ? b.transactions_count : 0,
-    gasUsedPct: isNum(b.gas_used_percentage) ? b.gas_used_percentage : 0,
-    reward: r
-      ? {
-          miner: str(r.miner),
-          burnt: str(r.burnt),
-          finalization: str(r.finalization),
-          finalizationProof: str(r.finalization_proof),
-        }
-      : null,
   };
 }
 
