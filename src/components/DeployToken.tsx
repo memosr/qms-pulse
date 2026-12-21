@@ -14,6 +14,7 @@ import { qmsTestnet } from "viem/chains";
 import type { Dict, Lang } from "@/lib/i18n";
 import { EXPLORER_URL, FAUCET_URL } from "@/lib/chain";
 import { formatQms } from "@/lib/format";
+import { focusRing } from "@/lib/ui";
 import { MAX_SUPPLY, TOKEN_ABI, TOKEN_BYTECODE } from "@/lib/token";
 import {
   INTERNAL_ERROR,
@@ -28,6 +29,8 @@ import {
   type WalletMeta,
 } from "@/lib/wallet";
 import { useDeployFunds } from "@/hooks/useDeployFunds";
+import { useFinality } from "@/hooks/useFinality";
+import FinalitySteps from "@/components/FinalitySteps";
 import WalletIcon from "@/components/WalletIcon";
 
 declare global {
@@ -37,7 +40,6 @@ declare global {
 }
 
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";
 const input =
   "mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-cyan-500 aria-invalid:border-amber-500";
 
@@ -63,8 +65,10 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
   const [address, setAddress] = useState<Address | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   const [fundsVersion, setFundsVersion] = useState(0);
+  const [includedBlock, setIncludedBlock] = useState<bigint | null>(null);
 
   const { balance, cost } = useDeployFunds(account, chainId, fundsVersion);
+  const finality = useFinality(includedBlock);
   const lowBalance = balance !== null && cost !== null && balance < cost;
 
   // Yüklü cüzdanları bul (MetaMask her zaman en başta)
@@ -166,6 +170,7 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
     setBusy(true);
     setHash(null);
     setAddress(null);
+    setIncludedBlock(null);
     try {
       const { wallet, pub } = clients();
       // Cüzdanda hesap değişmiş olabilir: güncel hesabı oku
@@ -184,6 +189,7 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
       const receipt = await pub.waitForTransactionReceipt({ hash: h });
       if (receipt.status !== "success" || !receipt.contractAddress) throw new KeyedError("failed");
       setAddress(receipt.contractAddress);
+      setIncludedBlock(receipt.blockNumber);
     } catch (e) {
       setError(toUiError(e, "txRejected"));
     } finally {
@@ -211,6 +217,7 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
     setSupply("1000000");
     setHash(null);
     setAddress(null);
+    setIncludedBlock(null);
     setError(null);
   };
 
@@ -287,6 +294,7 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
           <p className="mt-2 break-all font-mono text-sm">
             {t.contract}: {address}
           </p>
+          {includedBlock !== null && <FinalitySteps block={includedBlock} status={finality} t={t} lang={lang} />}
           <div className="mt-4 flex flex-wrap gap-2">
             <a
               href={`${EXPLORER_URL}/address/${address}`}

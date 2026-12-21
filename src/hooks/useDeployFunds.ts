@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
-import { createPublicClient, encodeDeployData, http, parseEther, type Address } from "viem";
-import { qmsTestnet } from "viem/chains";
+import { encodeDeployData, parseEther, type Address } from "viem";
+import { qmsRpc as rpc } from "@/lib/rpc";
 import { MAX_SUPPLY, TOKEN_ABI, TOKEN_BYTECODE } from "@/lib/token";
-
-// Bakiye ve maliyet, cüzdan hangi ağda olursa olsun doğrudan QMS RPC'den okunur (CORS açık)
-const rpc = createPublicClient({ chain: qmsTestnet, transport: http() });
 
 const FALLBACK_DEPLOY_GAS = BigInt(1_500_000); // estimateGas başarısız olursa
 const MIN_DEPLOY_BALANCE = parseEther("0.001"); // ücret bilgisi de alınamazsa sabit eşik

@@ -4,6 +4,7 @@ import { useState, type KeyboardEvent } from "react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
 import { EXPLORER_URL, FAUCET_URL, GITHUB_URL } from "@/lib/chain";
+import { focusRing } from "@/lib/ui";
 import { formatCompact, formatDecimal, formatInt, formatPct, formatSci, minBigInt } from "@/lib/format";
 import { useLang } from "@/hooks/useLang";
 import { usePulse } from "@/hooks/usePulse";
@@ -16,7 +17,25 @@ type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, keyof Dict> = { overview: "tabOverview", charts: "tabCharts", deploy: "tabDeploy" };
 const LANGS: Lang[] = ["en", "tr"];
 
-type Stat = { label: string; value: string; title?: string };
+type Stat = { label: string; value: string; title?: string; sub?: string };
+
+// Son blok ile listedeki en yeni "finalized" blok arasındaki fark. Ek istek gerekmez:
+// QMS'te fark ~2 blok, liste 40 blok. Listede hiç kesinleşmiş blok yoksa alt sınır gösterilir.
+function finalityLagStat(blocks: PulseBlock[], t: Dict, lang: Lang): Stat {
+  const base = { label: t.finalityLag, title: t.finalityLagHint };
+  const tip = blocks[0];
+  if (!tip) return { ...base, value: "-" };
+  const unit = (n: number) => (n === 1 ? t.blockOne : t.blockMany);
+  const finalized = blocks.find((b) => b.finality === "finalized");
+  if (!finalized) return { ...base, value: `> ${formatInt(blocks.length, lang)} ${t.blockMany}` };
+  const lagBlocks = tip.height - finalized.height;
+  const lagSeconds = Math.max(0, Math.round((Date.parse(tip.timestamp) - Date.parse(finalized.timestamp)) / 1000));
+  return {
+    ...base,
+    value: `${formatInt(lagBlocks, lang)} ${unit(lagBlocks)}`,
+    sub: `${formatInt(lagSeconds, lang)} ${t.secondsUnit}`,
+  };
+}
 
 function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
   const newest = blocks[0];
@@ -36,11 +55,10 @@ function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
       title: difficulty ?? undefined,
     },
     { label: t.finalized, value: blocks.length ? formatPct(finalizedShare, lang) : "-" },
+    finalityLagStat(blocks, t, lang),
     { label: t.bestObjective, value: formatSci(best), title: best?.toString() },
   ];
 }
-
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";
 
 export default function Dashboard() {
   const [lang, setLang] = useLang();
@@ -129,18 +147,14 @@ export default function Dashboard() {
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === "overview" && (
             <>
-              <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
-                {stats.map((s, i) => (
-                  <div
-                    key={s.label}
-                    className={`min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4 ${
-                      i === stats.length - 1 ? "col-span-2 md:col-span-1" : ""
-                    }`}
-                  >
+              <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+                {stats.map((s) => (
+                  <div key={s.label} className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4">
                     <p className="text-xs text-slate-400">{s.label}</p>
                     <p className="mt-2 truncate text-lg font-semibold sm:text-xl" title={s.title ?? s.value}>
                       {s.value}
                     </p>
+                    {s.sub && <p className="truncate text-xs text-slate-400">{s.sub}</p>}
                   </div>
                 ))}
               </section>
