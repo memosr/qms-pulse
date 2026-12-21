@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import type { PulseBlock } from "@/lib/qms";
 
-const POLL_MS = 20000;
-const FILL_POLL_MS = 10000; // QUBO kapsamı eksikken daha sık yokla
+// Yanıt CDN'de 4 sn tutulur; 6 sn'lik yoklama en yeni bloğu ~14 sn içinde gösterir.
+// QUBO bütçesi çağrı başına sabit (8) olduğundan sık yoklama QUBO yükünü artırmaz.
+const POLL_MS = 6000;
+const HIDDEN_POLL_MS = 20000;
 const REQUEST_TIMEOUT_MS = 15000;
 
 type Pulse = { blocks: PulseBlock[]; hasError: boolean; now: number };
@@ -25,11 +27,10 @@ export function usePulse(): Pulse {
     const load = async () => {
       // Önceki istek bitmediyse bekle; sekme gizliyse istek atma
       if (inFlight) return;
-      if (document.visibilityState === "hidden") return schedule(POLL_MS);
+      if (document.visibilityState === "hidden") return schedule(HIDDEN_POLL_MS);
       const ctrl = new AbortController();
       inFlight = ctrl;
       const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
-      let complete = false;
       try {
         const r = await fetch("/api/pulse", { signal: ctrl.signal });
         const d = await r.json();
@@ -38,14 +39,13 @@ export function usePulse(): Pulse {
         else {
           setBlocks(d.blocks);
           setHasError(false);
-          complete = d.blocks.every((b: PulseBlock) => b.qubo);
         }
       } catch {
         if (alive) setHasError(true);
       } finally {
         clearTimeout(timer);
         inFlight = null;
-        schedule(complete ? POLL_MS : FILL_POLL_MS);
+        schedule(POLL_MS);
       }
     };
 

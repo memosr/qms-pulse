@@ -30,9 +30,12 @@ export function formatQms(wei: bigint, lang: Lang): string {
   return value > 0 && value < QMS_MIN_SHOWN ? `<${fmt.format(QMS_MIN_SHOWN)}` : fmt.format(value);
 }
 
+// 2 dakikanın altında saniye: "1 dk önce" yazınca sayfa donmuş gibi görünüyordu
+const AGE_SECONDS_UNTIL = 120;
+
 export function formatAge(seconds: number, t: Dict): string {
   const s = Math.max(0, Math.round(seconds));
-  if (s < 60) return `${s} ${t.ageSeconds}`;
+  if (s < AGE_SECONDS_UNTIL) return `${s} ${t.ageSeconds}`;
   if (s < 3600) return `${Math.floor(s / 60)} ${t.ageMinutes}`;
   return `${Math.floor(s / 3600)} ${t.ageHours}`;
 }

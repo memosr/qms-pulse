@@ -12,8 +12,10 @@ const QUBO_BUDGET = 8;     // çağrı başına explorer'a en fazla 8 QUBO iste�
 const CONCURRENCY = 4;     // aynı anda en fazla 4 QUBO isteği
 const DEADLINE_MS = 12000; // bu süreden sonra yeni QUBO isteği başlatma
 
-// Vercel CDN yanıtı tüm ziyaretçilerle paylaşır; explorer yükü ziyaretçi sayısından bağımsız kalır
-const CACHE_OK = "public, max-age=0, s-maxage=15, stale-while-revalidate=45";
+// Vercel CDN yanıtı tüm ziyaretçilerle 4 sn paylaşır; explorer yükü ziyaretçi sayısından bağımsız kalır.
+// stale-while-revalidate yok: eski yanıt sunmak sunucu önbelleğinin üstüne gecikme ekliyordu.
+// En kötü gecikme: sunucu 4 sn + CDN 4 sn + istemci yoklaması 6 sn ≈ 14 sn.
+const CACHE_OK = "public, max-age=0, s-maxage=4";
 
 // Eksikleri iki uçtan dönüşümlü sıralar (en yeni, en eski, ikinci en yeni...).
 // Böylece yeni bloklar hızlı gelir, eski eksikler de sırasını kaybetmez.

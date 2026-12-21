@@ -98,10 +98,11 @@ function parseQubo(q: RawQubo, height: number): Qubo {
   };
 }
 
-// Son bloklar: 20 saniyede bir yenilenir
+// Son bloklar tek bir istek: sık yenilenir. Sunucudaki veri en fazla 4 sn eski olur
+// (2 sn sonra arka planda yenilenir, 4 sn sonra istek taze veriyi bekler).
 export async function getLatestBlocks(): Promise<BlockSummary[]> {
   "use cache";
-  cacheLife({ stale: 10, revalidate: 20, expire: 300 });
+  cacheLife({ stale: 30, revalidate: 2, expire: 4 });
 
   const data = (await getJson("/api/v2/blocks?type=block")) as { items?: unknown };
   if (!Array.isArray(data.items)) throw new Error("blocks: unexpected response");
