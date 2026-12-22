@@ -1,6 +1,6 @@
 # Screenshots
 
-Drop the images here with these names; the main README already points to them.
+The main README shows these images. Keep the same names when replacing them.
 
 | File | What to capture |
 |---|---|

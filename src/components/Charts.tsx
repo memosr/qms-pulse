@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import type { Dict, Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
-import { formatCompact, formatDecimal, formatInt } from "@/lib/format";
+import { formatDecimal, formatInt } from "@/lib/format";
 
 type Props = { blocks: PulseBlock[]; t: Dict; lang: Lang };
 
@@ -42,7 +42,8 @@ export default function Charts({ blocks, t, lang }: Props) {
   }));
 
   const blockLabel = (h: unknown) => `${t.block} #${formatInt(Number(h), lang)}`;
-  const compact = (v: unknown) => formatCompact(String(v), lang);
+  // Zorluk değerleri birbirine çok yakın; kısa biçim (7,26K) eksende aynı etiketi tekrarlıyor
+  const integer = (v: unknown) => formatInt(Math.round(Number(v)), lang);
 
   return (
     <section className="mt-6 grid gap-4 md:grid-cols-2">
@@ -81,8 +82,14 @@ export default function Charts({ blocks, t, lang }: Props) {
           <LineChart data={data}>
             <CartesianGrid stroke="#1e293b" />
             <XAxis dataKey="height" stroke="#64748b" fontSize={11} />
-            <YAxis stroke="#64748b" fontSize={11} domain={["auto", "auto"]} tickFormatter={compact} />
-            <Tooltip contentStyle={tooltipStyle} labelFormatter={blockLabel} formatter={compact} />
+            <YAxis
+              stroke="#64748b"
+              fontSize={11}
+              domain={["auto", "auto"]}
+              allowDecimals={false}
+              tickFormatter={integer}
+            />
+            <Tooltip contentStyle={tooltipStyle} labelFormatter={blockLabel} formatter={integer} />
             <Line
               type="stepAfter"
               dataKey="difficulty"

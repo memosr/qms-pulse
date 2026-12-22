@@ -1,14 +1,20 @@
 # QMS Pulse
 
+**Live site:** [qms-pulse.vercel.app](https://qms-pulse.vercel.app)
+
 **Live Proof-of-Useful-Work dashboard for QMS Testnet.** Watch every block's QUBO solution arrive, see how many blocks are finalized, and deploy your own ERC-20 in under a minute.
 
 Unofficial community project. Data comes from [QMSScan](https://testnet.qmsscan.io).
 
-<!-- Screenshots: add the files listed in docs/screenshots/README.md, then uncomment.
 ![Overview](docs/screenshots/overview.png)
+
 ![Charts](docs/screenshots/charts.png)
+
 ![Deploy](docs/screenshots/deploy.png)
--->
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Mobile view at 375 px" width="320">
+</p>
 
 ## Why QMS
 
