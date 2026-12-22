@@ -20,6 +20,12 @@ export const formatDecimal = (n: number, lang: Lang, digits = 1): string =>
 export const formatPct = (ratio: number, lang: Lang): string =>
   new Intl.NumberFormat(LOCALES[lang], { style: "percent", maximumFractionDigits: 0 }).format(ratio);
 
+// Soğuk başlangıçta QUBO verisi kademeli gelir; hepsi gelene kadar "16/40" gibi ilerleme döner
+export function formatQuboProgress(blocks: { qubo?: unknown }[], t: Dict): string | null {
+  const loaded = blocks.filter((b) => b.qubo).length;
+  return blocks.length && loaded < blocks.length ? `${t.quboLoading}: ${loaded}/${blocks.length}` : null;
+}
+
 const QMS_DIGITS = 4;
 const QMS_MIN_SHOWN = 10 ** -QMS_DIGITS;
 

@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import type { Dict, Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
-import { formatDecimal, formatInt } from "@/lib/format";
+import { formatDecimal, formatInt, formatQuboProgress } from "@/lib/format";
 
 type Props = { blocks: PulseBlock[]; t: Dict; lang: Lang };
 
@@ -22,11 +22,14 @@ const tooltipStyle = {
   color: "#e2e8f0",
 };
 
-function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+type CardProps = { title: string; hint?: string; status?: string | null; children: React.ReactNode };
+
+function Card({ title, hint, status, children }: CardProps) {
   return (
     <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4">
       <h2 className="font-semibold">{title}</h2>
       {hint && <p className="text-xs text-slate-400">{hint}</p>}
+      {status && <p className="mt-1 text-xs text-amber-300">{status}</p>}
       <div className="mt-3 h-56">{children}</div>
     </div>
   );
@@ -47,7 +50,7 @@ export default function Charts({ blocks, t, lang }: Props) {
 
   return (
     <section className="mt-6 grid gap-4 md:grid-cols-2">
-      <Card title={t.chartObjective} hint={t.chartObjectiveHint}>
+      <Card title={t.chartObjective} hint={t.chartObjectiveHint} status={formatQuboProgress(blocks, t)}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid stroke="#1e293b" />
@@ -69,8 +72,8 @@ export default function Charts({ blocks, t, lang }: Props) {
               name={t.objective}
               stroke="#22d3ee"
               strokeWidth={2}
-              dot={false}
-              connectNulls
+              // Eksik QUBO'lar boşluk kalır; noktalar iki yanı boş tek blokları da görünür kılar
+              dot={{ r: 2, fill: "#22d3ee", strokeWidth: 0 }}
               isAnimationActive={false}
             />
           </LineChart>

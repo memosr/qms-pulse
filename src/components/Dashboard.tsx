@@ -5,7 +5,15 @@ import { dict, type Dict, type Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
 import { EXPLORER_URL, FAUCET_URL, GITHUB_URL } from "@/lib/chain";
 import { focusRing } from "@/lib/ui";
-import { formatCompact, formatDecimal, formatInt, formatPct, formatSci, minBigInt } from "@/lib/format";
+import {
+  formatCompact,
+  formatDecimal,
+  formatInt,
+  formatPct,
+  formatQuboProgress,
+  formatSci,
+  minBigInt,
+} from "@/lib/format";
 import { useLang } from "@/hooks/useLang";
 import { usePulse } from "@/hooks/usePulse";
 import BlocksTable from "@/components/BlocksTable";
@@ -56,7 +64,12 @@ function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
     },
     { label: t.finalized, value: blocks.length ? formatPct(finalizedShare, lang) : "-" },
     finalityLagStat(blocks, t, lang),
-    { label: t.bestObjective, value: formatSci(best), title: best?.toString() },
+    {
+      label: t.bestObjective,
+      value: formatSci(best),
+      title: best?.toString(),
+      sub: formatQuboProgress(blocks, t) ?? undefined,
+    },
   ];
 }
 

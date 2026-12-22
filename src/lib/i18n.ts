@@ -41,6 +41,7 @@ const en = {
   // Charts
   chartObjective: "Solution quality per block",
   chartObjectiveHint: "QUBO objective ×10¹⁸ · lower is better",
+  quboLoading: "Loading blocks",
   chartDifficulty: "Mining difficulty",
 
   // Deploy
@@ -126,6 +127,7 @@ const tr: Dict = {
 
   chartObjective: "Blok başına çözüm kalitesi",
   chartObjectiveHint: "QUBO sonucu ×10¹⁸ · düşük = daha iyi",
+  quboLoading: "Bloklar yükleniyor",
   chartDifficulty: "Madencilik zorluğu",
 
   deployTitle: "Token'ını oluştur",
