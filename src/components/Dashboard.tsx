@@ -168,7 +168,7 @@ export default function Dashboard() {
                       {s.value}
                     </p>
                     {s.sub && (
-                      <p className="truncate text-xs text-slate-400" title={s.sub}>
+                      <p className="mt-0.5 text-xs leading-snug text-slate-400">
                         {s.sub}
                       </p>
                     )}
