@@ -18,14 +18,14 @@ Unofficial community project. Data comes from [QMSScan](https://testnet.qmsscan.
 
 ## Why QMS
 
-Most proof-of-work chains spend energy on hashes that have no use outside the chain. On QMS, every block carries the solution to a **QUBO** (quadratic unconstrained binary optimization) problem with 1,024 variables, the same class of problem behind logistics routing and portfolio optimization. A lower objective value means a better solution.
+Most proof-of-work chains spend energy on hashes that have no use outside the chain. On QMS, every block carries the solution to a **QUBO** (quadratic unconstrained binary optimization) problem with 1,024 variables, the same class of problem behind logistics routing and portfolio optimization. For a given problem, a lower objective value means a better solution.
 
-QMS Pulse makes that useful work visible: instead of hash rates, it shows how good each block's solution is and how quickly blocks reach finality.
+Each block solves a different problem, so objective values cannot be compared one to one across blocks: a lower value in one block does not mean that miner did better work than another. QMS Pulse shows the objective for each block to make that useful work visible, alongside how quickly blocks reach finality, without ranking blocks against each other.
 
 ## Features
 
-- **Overview:** latest block, average block time, mining difficulty, finalized share of the last 40 blocks, and the best QUBO objective, plus a live table of recent blocks with their objective values and finality status.
-- **Charts:** solution quality per block and mining difficulty over the last 40 blocks.
+- **Overview:** latest block, average block time, mining difficulty, finalized share of the last 40 blocks, and the lowest QUBO objective (labelled as not comparable across blocks), plus a live table of recent blocks with their objective values and finality status.
+- **Charts:** the QUBO objective per block and mining difficulty over the last 40 blocks.
 - **Deploy:** connect any EIP-6963 wallet (MetaMask, Rabby, ...) and deploy a fixed-supply ERC-20 on QMS Testnet without writing code. The app adds and switches the network, shows your QMS balance, estimates the deploy cost and points you to the faucet when you need gas.
 - **English and Turkish**, remembered across visits, with locale-aware number formatting.
 - Accessible tabs (keyboard navigation, ARIA roles), visible focus states, and a layout that works down to 375 px.
@@ -120,7 +120,7 @@ src/
 
 ## Türkçe
 
-QMS Pulse, QMS Testnet için canlı bir Proof-of-Useful-Work panelidir. QMS'te her blok, 1.024 değişkenli bir QUBO optimizasyon problemini çözer; panel her bloğun çözüm kalitesini, madencilik zorluğunu ve kesinleşme durumunu gösterir. Deploy sekmesinden kod yazmadan kendi ERC-20 token'ını oluşturabilirsin.
+QMS Pulse, QMS Testnet için canlı bir Proof-of-Useful-Work panelidir. QMS'te her blok, 1.024 değişkenli bir QUBO optimizasyon problemini çözer; panel her bloğun QUBO sonucunu, madencilik zorluğunu ve kesinleşme durumunu gösterir. Her blok farklı bir problem çözdüğü için sonuçlar bloklar arasında birebir kıyaslanamaz. Deploy sekmesinden kod yazmadan kendi ERC-20 token'ını oluşturabilirsin.
 
 - Yerelde çalıştırmak için: `npm install` ve `npm run dev` (Node.js 20.9 veya üstü).
 - Vercel'e deploy için ortam değişkeni gerekmez.

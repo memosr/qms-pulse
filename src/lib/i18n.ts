@@ -12,7 +12,8 @@ const en = {
   avgBlockTime: "Avg block time",
   difficulty: "Difficulty",
   finalized: "Finalized (last 40)",
-  bestObjective: "Best QUBO objective",
+  bestObjective: "Lowest objective (last 40)",
+  objectiveNotComparable: "Not comparable across blocks",
   finalityLag: "Finality lag",
   finalityLagHint: "Latest block minus the newest finalized block",
   blockOne: "block",
@@ -33,14 +34,14 @@ const en = {
   error: "Could not load data. Retrying soon.",
   whatTitle: "What is useful work?",
   whatBody:
-    "On QMS, miners don't waste energy on random hashes. Every block solves a QUBO optimization problem with 1,024 variables. A lower (more negative) objective value means a better solution. Later, real clients will submit problems like logistics and portfolio optimization.",
+    "On QMS, miners don't waste energy on random hashes. Every block solves its own QUBO optimization problem with 1,024 variables. For a given problem, a lower (more negative) objective value means a better solution. Since each block's problem is different, objective values can't be compared one to one across blocks. Later, real clients will submit problems like logistics and portfolio optimization.",
   footer: "Unofficial community project. Data from QMSScan.",
   footerFaucet: "Faucet",
   footerExplorer: "Explorer",
 
   // Charts
-  chartObjective: "Solution quality per block",
-  chartObjectiveHint: "QUBO objective ×10¹⁸ · lower is better",
+  chartObjective: "QUBO objective per block",
+  chartObjectiveHint: "×10¹⁸ · each block solves a different problem, so values aren't directly comparable",
   quboLoading: "Loading blocks",
   chartDifficulty: "Mining difficulty",
 
@@ -99,7 +100,8 @@ const tr: Dict = {
   avgBlockTime: "Ort. blok süresi",
   difficulty: "Zorluk",
   finalized: "Kesinleşen (son 40)",
-  bestObjective: "En iyi QUBO sonucu",
+  bestObjective: "En düşük sonuç (son 40)",
+  objectiveNotComparable: "Bloklar arası kıyaslanamaz",
   finalityLag: "Kesinleşme gecikmesi",
   finalityLagHint: "Son blok ile en yeni kesinleşmiş blok arasındaki fark",
   blockOne: "blok",
@@ -120,13 +122,13 @@ const tr: Dict = {
   error: "Veri alınamadı. Birazdan tekrar denenecek.",
   whatTitle: "Useful work nedir?",
   whatBody:
-    "QMS'te madenciler enerjiyi rastgele hash'lere harcamaz. Her blok, 1.024 değişkenli bir QUBO optimizasyon problemi çözer. Daha düşük (daha negatif) sonuç, daha iyi çözüm demektir. İleride gerçek müşteriler lojistik ve portföy optimizasyonu gibi problemler gönderecek.",
+    "QMS'te madenciler enerjiyi rastgele hash'lere harcamaz. Her blok, 1.024 değişkenli kendi QUBO optimizasyon problemini çözer. Aynı problem için daha düşük (daha negatif) sonuç, daha iyi çözüm demektir. Her bloğun problemi farklı olduğu için sonuçlar bloklar arasında birebir kıyaslanamaz. İleride gerçek müşteriler lojistik ve portföy optimizasyonu gibi problemler gönderecek.",
   footer: "Resmi olmayan topluluk projesi. Veriler QMSScan'den.",
   footerFaucet: "Faucet",
   footerExplorer: "Explorer",
 
-  chartObjective: "Blok başına çözüm kalitesi",
-  chartObjectiveHint: "QUBO sonucu ×10¹⁸ · düşük = daha iyi",
+  chartObjective: "Blok başına QUBO sonucu",
+  chartObjectiveHint: "×10¹⁸ · her blok farklı bir problem çözer, değerler birebir kıyaslanamaz",
   quboLoading: "Bloklar yükleniyor",
   chartDifficulty: "Madencilik zorluğu",
 

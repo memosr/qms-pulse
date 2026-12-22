@@ -68,7 +68,7 @@ function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
       label: t.bestObjective,
       value: formatSci(best),
       title: best?.toString(),
-      sub: formatQuboProgress(blocks, t) ?? undefined,
+      sub: formatQuboProgress(blocks, t) ?? t.objectiveNotComparable,
     },
   ];
 }
@@ -167,7 +167,11 @@ export default function Dashboard() {
                     <p className="mt-2 truncate text-lg font-semibold sm:text-xl" title={s.title ?? s.value}>
                       {s.value}
                     </p>
-                    {s.sub && <p className="truncate text-xs text-slate-400">{s.sub}</p>}
+                    {s.sub && (
+                      <p className="truncate text-xs text-slate-400" title={s.sub}>
+                        {s.sub}
+                      </p>
+                    )}
                   </div>
                 ))}
               </section>
