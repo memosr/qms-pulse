@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { encodeDeployData, parseEther, type Address } from "viem";
+import { encodeFunctionData, parseEther, type Address } from "viem";
 import { qmsRpc as rpc } from "@/lib/rpc";
-import { MAX_SUPPLY, TOKEN_ABI, TOKEN_BYTECODE } from "@/lib/token";
+import { FACTORY_ABI, FACTORY_ADDRESS, MAX_SUPPLY } from "@/lib/factory";
 
-const FALLBACK_DEPLOY_GAS = BigInt(1_500_000); // estimateGas başarısız olursa
+const FALLBACK_DEPLOY_GAS = BigInt(1_000_000); // estimateGas başarısız olursa (createToken ~600k gas)
 const MIN_DEPLOY_BALANCE = parseEther("0.001"); // ücret bilgisi de alınamazsa sabit eşik
 const BUFFER_PCT = BigInt(120);
 const HUNDRED = BigInt(100);
 
 // En uzun ad/sembol ve en büyük arz ile tahmin: gerçek maliyet bunu aşmaz
-const WORST_CASE_DATA = encodeDeployData({
-  abi: TOKEN_ABI,
-  bytecode: TOKEN_BYTECODE,
+const WORST_CASE_DATA = encodeFunctionData({
+  abi: FACTORY_ABI,
+  functionName: "createToken",
   args: ["X".repeat(32), "X".repeat(11), MAX_SUPPLY],
 });
 
@@ -24,7 +24,7 @@ async function estimateDeployCost(account: Address): Promise<Pick<Funds, "cost" 
   let gas = FALLBACK_DEPLOY_GAS;
   let costSource: CostSource = "fallbackGas";
   try {
-    gas = await rpc.estimateGas({ account, data: WORST_CASE_DATA });
+    gas = await rpc.estimateGas({ account, to: FACTORY_ADDRESS, data: WORST_CASE_DATA });
     costSource = "estimate";
   } catch {
     // tahmin edilemedi: yedek gas miktarıyla devam

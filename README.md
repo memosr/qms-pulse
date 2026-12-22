@@ -26,7 +26,7 @@ Each block solves a different problem, so objective values cannot be compared on
 
 - **Overview:** latest block, average block time, mining difficulty, finalized share of the last 40 blocks, and the lowest QUBO objective (labelled as not comparable across blocks), plus a live table of recent blocks with their objective values and finality status.
 - **Charts:** the QUBO objective per block and mining difficulty over the last 40 blocks.
-- **Deploy:** connect any EIP-6963 wallet (MetaMask, Rabby, ...) and deploy a fixed-supply ERC-20 on QMS Testnet without writing code. The app adds and switches the network, shows your QMS balance, estimates the deploy cost and points you to the faucet when you need gas.
+- **Deploy:** connect any EIP-6963 wallet (MetaMask, Rabby, ...) and create a fixed-supply ERC-20 on QMS Testnet without writing code. Tokens are created through an on-chain factory, so usage is measurable: the tab shows how many wallets have created how many tokens. The app adds and switches the network, shows your QMS balance, estimates the deploy cost and points you to the faucet when you need gas.
 - **English and Turkish**, remembered across visits, with locale-aware number formatting.
 - Accessible tabs (keyboard navigation, ARIA roles), visible focus states, and a layout that works down to 375 px.
 
@@ -92,7 +92,11 @@ Security headers (`frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-O
 
 ## Smart contract
 
-The Deploy tab deploys `SimpleToken`, a minimal OpenZeppelin ERC-20 that mints the whole supply to the deployer and has no later minting. Source and tests live in [memosr/qms-token](https://github.com/memosr/qms-token):
+The Deploy tab calls `TokenFactory`, deployed on QMS Testnet at [`0xc0285A3396Fe14EEdf4342b202101eA399864F83`](https://testnet.qmsscan.io/address/0xc0285A3396Fe14EEdf4342b202101eA399864F83) (block 195048).
+
+`createToken(name, symbol, supply)` creates a `PulseToken`, a minimal OpenZeppelin ERC-20 that mints the whole supply to the caller and has no later minting. The app reads the new token's address from the `TokenCreated` event in the transaction receipt. The factory keeps `totalTokens` and `uniqueCreators` counters, which the Deploy tab reads directly from the QMS RPC (no explorer requests). The factory has no owner, fee or upgrade path and never holds funds.
+
+Source and tests live in [memosr/qms-token](https://github.com/memosr/qms-token):
 
 ```bash
 git clone --recursive https://github.com/memosr/qms-token.git
@@ -100,16 +104,16 @@ cd qms-token
 forge test -vvv
 ```
 
-The tests cover metadata, minting the full supply, a fuzz test over the 1 to 10^15 supply range used by this app, zero supply, and transfers. The compiled ABI and bytecode used here are in `src/lib/simpleToken.json` (solc 0.8.33, optimizer 200 runs).
+The tests cover the supply going to the creator, the `TokenCreated` event, `uniqueCreators` counting a repeat creator once, and fuzz tests over creators and the 1 to 10^15 supply range used by this app. The address and ABI used here are in `src/lib/factory.ts`.
 
 ## Project structure
 
 ```
 src/
   app/              layout, page, /api/pulse route, Open Graph image, icon
-  components/       Dashboard, BlocksTable, Charts, DeployToken, WalletIcon
-  hooks/            usePulse (polling), useDeployFunds (balance and cost), useLang
-  lib/              qms (explorer client), i18n, format, wallet, token, chain
+  components/       Dashboard, BlocksTable, Charts, DeployToken, FactoryStatsLine, FinalitySteps, WalletIcon
+  hooks/            usePulse (polling), useDeployFunds (balance and cost), useFactoryStats, useFinality, useLang
+  lib/              qms (explorer client), rpc, factory, i18n, format, wallet, chain, ui
 ```
 
 ## License
@@ -120,7 +124,7 @@ src/
 
 ## Türkçe
 
-QMS Pulse, QMS Testnet için canlı bir Proof-of-Useful-Work panelidir. QMS'te her blok, 1.024 değişkenli bir QUBO optimizasyon problemini çözer; panel her bloğun QUBO sonucunu, madencilik zorluğunu ve kesinleşme durumunu gösterir. Her blok farklı bir problem çözdüğü için sonuçlar bloklar arasında birebir kıyaslanamaz. Deploy sekmesinden kod yazmadan kendi ERC-20 token'ını oluşturabilirsin.
+QMS Pulse, QMS Testnet için canlı bir Proof-of-Useful-Work panelidir. QMS'te her blok, 1.024 değişkenli bir QUBO optimizasyon problemini çözer; panel her bloğun QUBO sonucunu, madencilik zorluğunu ve kesinleşme durumunu gösterir. Her blok farklı bir problem çözdüğü için sonuçlar bloklar arasında birebir kıyaslanamaz. Deploy sekmesinden kod yazmadan kendi ERC-20 token'ını oluşturabilirsin. Token'lar zincirdeki bir factory üzerinden oluşturulur ([`0xc0285A3396Fe14EEdf4342b202101eA399864F83`](https://testnet.qmsscan.io/address/0xc0285A3396Fe14EEdf4342b202101eA399864F83)); sekme kaç cüzdanın kaç token oluşturduğunu gösterir.
 
 - Yerelde çalıştırmak için: `npm install` ve `npm run dev` (Node.js 20.9 veya üstü).
 - Vercel'e deploy için ortam değişkeni gerekmez.

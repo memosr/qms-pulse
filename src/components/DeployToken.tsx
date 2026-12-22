@@ -5,9 +5,12 @@ import {
   createPublicClient,
   createWalletClient,
   custom,
+  isAddressEqual,
+  parseEventLogs,
   type Address,
   type EIP1193Provider,
   type Hex,
+  type TransactionReceipt,
   type WalletClient,
 } from "viem";
 import { qmsTestnet } from "viem/chains";
@@ -15,7 +18,7 @@ import type { Dict, Lang } from "@/lib/i18n";
 import { EXPLORER_URL, FAUCET_URL } from "@/lib/chain";
 import { formatQms } from "@/lib/format";
 import { focusRing } from "@/lib/ui";
-import { MAX_SUPPLY, TOKEN_ABI, TOKEN_BYTECODE } from "@/lib/token";
+import { FACTORY_ABI, FACTORY_ADDRESS, MAX_SUPPLY } from "@/lib/factory";
 import {
   INTERNAL_ERROR,
   KeyedError,
@@ -29,7 +32,9 @@ import {
   type WalletMeta,
 } from "@/lib/wallet";
 import { useDeployFunds } from "@/hooks/useDeployFunds";
+import { useFactoryStats } from "@/hooks/useFactoryStats";
 import { useFinality } from "@/hooks/useFinality";
+import FactoryStatsLine from "@/components/FactoryStatsLine";
 import FinalitySteps from "@/components/FinalitySteps";
 import WalletIcon from "@/components/WalletIcon";
 
@@ -42,6 +47,14 @@ declare global {
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
 const input =
   "mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-cyan-500 aria-invalid:border-amber-500";
+
+// Yeni token'ın adresi, factory'nin bu işlemde yaydığı TokenCreated event'inden okunur
+function createdToken(receipt: TransactionReceipt, creator: Address): Address | null {
+  const [created] = parseEventLogs({ abi: FACTORY_ABI, eventName: "TokenCreated", logs: receipt.logs }).filter(
+    (log) => isAddressEqual(log.address, FACTORY_ADDRESS) && isAddressEqual(log.args.creator, creator)
+  );
+  return created?.args.token ?? null;
+}
 
 function FaucetLink({ label, className }: { label: string; className: string }) {
   return (
@@ -69,6 +82,7 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
 
   const { balance, cost } = useDeployFunds(account, chainId, fundsVersion);
   const finality = useFinality(includedBlock);
+  const factoryStats = useFactoryStats(fundsVersion);
   const lowBalance = balance !== null && cost !== null && balance < cost;
 
   // Yüklü cüzdanları bul (MetaMask her zaman en başta)
@@ -178,23 +192,25 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
       if (!from) throw new KeyedError("disconnected");
       setAccount(from);
       await ensureChain(wallet);
-      const h = await wallet.deployContract({
-        abi: TOKEN_ABI,
-        bytecode: TOKEN_BYTECODE,
+      const h = await wallet.writeContract({
+        address: FACTORY_ADDRESS,
+        abi: FACTORY_ABI,
+        functionName: "createToken",
         args: [name.trim(), symbol.toUpperCase(), BigInt(supply)],
         account: from,
         chain: qmsTestnet,
       });
       setHash(h);
       const receipt = await pub.waitForTransactionReceipt({ hash: h });
-      if (receipt.status !== "success" || !receipt.contractAddress) throw new KeyedError("failed");
-      setAddress(receipt.contractAddress);
+      const token = receipt.status === "success" ? createdToken(receipt, from) : null;
+      if (!token) throw new KeyedError("failed");
+      setAddress(token);
       setIncludedBlock(receipt.blockNumber);
     } catch (e) {
       setError(toUiError(e, "txRejected"));
     } finally {
       setBusy(false);
-      setFundsVersion((v) => v + 1); // gas harcandı (veya hata alındı): bakiyeyi yenile
+      setFundsVersion((v) => v + 1); // gas harcandı (veya hata alındı): bakiyeyi ve sayaçları yenile
     }
   };
 
@@ -227,6 +243,7 @@ export default function DeployToken({ t, lang }: { t: Dict; lang: Lang }) {
     <section className="mx-auto max-w-xl rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-6">
       <h2 className="text-xl font-semibold">{t.deployTitle}</h2>
       <p className="mt-1 text-sm text-slate-400">{t.deployIntro}</p>
+      <FactoryStatsLine stats={factoryStats} t={t} lang={lang} />
 
       <div className="mt-5 space-y-3">
         {account ? (
