@@ -1,6 +1,7 @@
 import type { Dict, Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
-import { EXPLORER_URL } from "@/lib/chain";
+import Link from "next/link";
+import { focusRing } from "@/lib/ui";
 import { formatAge, formatCompact, formatInt, formatSci } from "@/lib/format";
 
 type Props = { blocks: PulseBlock[]; now: number; t: Dict; lang: Lang };
@@ -25,14 +26,10 @@ export default function BlocksTable({ blocks, now, t, lang }: Props) {
             return (
               <tr key={b.height} className="border-t border-slate-800">
                 <td className="py-2 pr-4">
-                  <a
-                    href={`${EXPLORER_URL}/block/${b.height}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-cyan-400 hover:underline"
-                  >
+                  {/* prefetch kapalı: tablo görününce veya üzerine gelince blok sayfaları sunucuda çekilmez */}
+                  <Link href={`/block/${b.height}`} prefetch={false} className={`text-cyan-400 hover:underline ${focusRing}`}>
                     #{formatInt(b.height, lang)}
-                  </a>
+                  </Link>
                 </td>
                 <td className="pr-4">{now ? formatAge((now - Date.parse(b.timestamp)) / 1000, t) : "-"}</td>
                 <td className="pr-4" title={b.difficulty ?? undefined}>

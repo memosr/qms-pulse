@@ -34,7 +34,7 @@ export async function GET() {
   const startedAt = Date.now();
   try {
     const blocks = (await getLatestBlocks()).slice(0, LIMIT);
-    const missing = blocks.map((b) => b.height).filter((h) => !knownQubo(h));
+    const missing = blocks.filter((b) => !knownQubo(b));
     const queue = fairOrder(missing).slice(0, QUBO_BUDGET);
 
     let next = 0;
@@ -48,7 +48,7 @@ export async function GET() {
 
     const result: PulseBlock[] = blocks.map((b) => ({
       ...b,
-      qubo: knownQubo(b.height),
+      qubo: knownQubo(b),
     }));
 
     return Response.json({ blocks: result }, { headers: { "Cache-Control": CACHE_OK } });

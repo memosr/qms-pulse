@@ -5,6 +5,14 @@ const LOCALES: Record<Lang, string> = { en: "en-US", tr: "tr-TR" };
 
 export const formatInt = (n: number, lang: Lang): string => n.toLocaleString(LOCALES[lang]);
 
+// "{height}" gibi yer tutucuları doldurur
+export const fill = (template: string, vars: Record<string, string>): string =>
+  template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
+
+// Sunucu ve tarayıcı aynı metni üretsin diye saat dilimi UTC'ye sabitlenir (hydration uyuşmazlığı olmaz)
+export const formatUtc = (iso: string, lang: Lang): string =>
+  `${new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }).format(new Date(iso))} UTC`;
+
 // Çok büyük sayıları kısa gösterir (ör. 1,2 Mn); tam değer title ile verilebilir
 export const formatCompact = (value: string, lang: Lang): string =>
   new Intl.NumberFormat(LOCALES[lang], { notation: "compact", maximumFractionDigits: 2 }).format(Number(value));
