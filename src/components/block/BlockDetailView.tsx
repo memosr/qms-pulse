@@ -6,7 +6,7 @@ import { dict, type Dict, type Lang } from "@/lib/i18n";
 import type { BlockPageState } from "@/lib/blockPage";
 import type { BlockDetail } from "@/lib/qms";
 import { EXPLORER_URL } from "@/lib/chain";
-import { fill, formatCompact, formatInt, formatUtc } from "@/lib/format";
+import { fill, formatInt, formatIntString, formatUtc } from "@/lib/format";
 import { focusRing } from "@/lib/ui";
 import { useLang } from "@/hooks/useLang";
 import LangSwitch from "@/components/LangSwitch";
@@ -72,7 +72,7 @@ function Summary({ block, t, lang }: { block: BlockDetail; t: Dict; lang: Lang }
     [
       t.difficulty,
       block.difficulty ? (
-        <span title={block.difficulty}>{formatCompact(block.difficulty, lang)}</span>
+        formatIntString(block.difficulty, lang)
       ) : (
         <span className="font-normal text-slate-400">{t.notReady}</span>
       ),

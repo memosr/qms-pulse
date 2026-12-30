@@ -2,7 +2,7 @@ import type { Dict, Lang } from "@/lib/i18n";
 import type { PulseBlock } from "@/lib/qms";
 import Link from "next/link";
 import { focusRing } from "@/lib/ui";
-import { formatAge, formatCompact, formatInt, formatSci } from "@/lib/format";
+import { formatAge, formatInt, formatIntString, formatSci } from "@/lib/format";
 
 type Props = { blocks: PulseBlock[]; now: number; t: Dict; lang: Lang };
 
@@ -32,8 +32,8 @@ export default function BlocksTable({ blocks, now, t, lang }: Props) {
                   </Link>
                 </td>
                 <td className="pr-4">{now ? formatAge((now - Date.parse(b.timestamp)) / 1000, t) : "-"}</td>
-                <td className="pr-4" title={b.difficulty ?? undefined}>
-                  {b.difficulty ? formatCompact(b.difficulty, lang) : "-"}
+                <td className="pr-4">
+                  {b.difficulty ? formatIntString(b.difficulty, lang) : "-"}
                 </td>
                 <td className="pr-4 font-mono">{formatSci(b.qubo?.objectiveValue)}</td>
                 <td className="pr-4">{b.txCount}</td>

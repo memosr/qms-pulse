@@ -6,9 +6,9 @@ import type { PulseBlock } from "@/lib/qms";
 import { EXPLORER_URL, FAUCET_URL, GITHUB_URL } from "@/lib/chain";
 import { focusRing } from "@/lib/ui";
 import {
-  formatCompact,
   formatDecimal,
   formatInt,
+  formatIntString,
   formatPct,
   formatQuboProgress,
   formatSci,
@@ -59,8 +59,7 @@ function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
     { label: t.avgBlockTime, value: avgBlockTime ? `${formatDecimal(avgBlockTime, lang)} ${t.secondsUnit}` : "-" },
     {
       label: t.difficulty,
-      value: difficulty ? formatCompact(difficulty, lang) : "-",
-      title: difficulty ?? undefined,
+      value: difficulty ? formatIntString(difficulty, lang) : "-",
     },
     { label: t.finalized, value: blocks.length ? formatPct(finalizedShare, lang) : "-" },
     finalityLagStat(blocks, t, lang),
