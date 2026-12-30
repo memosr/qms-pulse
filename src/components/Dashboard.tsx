@@ -6,9 +6,9 @@ import type { PulseBlock } from "@/lib/qms";
 import { EXPLORER_URL, FAUCET_URL, GITHUB_URL } from "@/lib/chain";
 import { focusRing } from "@/lib/ui";
 import {
-  formatCompact,
   formatDecimal,
   formatInt,
+  formatIntString,
   formatPct,
   formatQuboProgress,
   formatSci,
@@ -19,11 +19,11 @@ import { usePulse } from "@/hooks/usePulse";
 import BlocksTable from "@/components/BlocksTable";
 import Charts from "@/components/Charts";
 import DeployToken from "@/components/DeployToken";
+import LangSwitch from "@/components/LangSwitch";
 
 const TABS = ["overview", "charts", "deploy"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, keyof Dict> = { overview: "tabOverview", charts: "tabCharts", deploy: "tabDeploy" };
-const LANGS: Lang[] = ["en", "tr"];
 
 type Stat = { label: string; value: string; title?: string; sub?: string };
 
@@ -59,8 +59,7 @@ function buildStats(blocks: PulseBlock[], t: Dict, lang: Lang): Stat[] {
     { label: t.avgBlockTime, value: avgBlockTime ? `${formatDecimal(avgBlockTime, lang)} ${t.secondsUnit}` : "-" },
     {
       label: t.difficulty,
-      value: difficulty ? formatCompact(difficulty, lang) : "-",
-      title: difficulty ?? undefined,
+      value: difficulty ? formatIntString(difficulty, lang) : "-",
     },
     { label: t.finalized, value: blocks.length ? formatPct(finalizedShare, lang) : "-" },
     finalityLagStat(blocks, t, lang),
@@ -111,19 +110,7 @@ export default function Dashboard() {
             </h1>
             <p className="mt-1 text-sm text-slate-400 sm:text-base">{t.subtitle}</p>
           </div>
-          <div role="group" aria-label={t.languageLabel} className="flex shrink-0 rounded-lg border border-slate-700 p-1 text-sm">
-            {LANGS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={lang === l}
-                onClick={() => setLang(l)}
-                className={`rounded-md px-3 py-1 ${focusRing} ${lang === l ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"}`}
-              >
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <LangSwitch lang={lang} setLang={setLang} label={t.languageLabel} />
         </header>
 
         <div role="tablist" aria-label={t.tabsLabel} onKeyDown={onTabKey} className="mb-6 flex gap-1 border-b border-slate-800 sm:gap-2">

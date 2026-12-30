@@ -25,6 +25,7 @@ Each block solves a different problem, so objective values cannot be compared on
 ## Features
 
 - **Overview:** latest block, average block time, mining difficulty, finalized share of the last 40 blocks, and the lowest QUBO objective (labelled as not comparable across blocks), plus a live table of recent blocks with their objective values and finality status.
+- **Block pages** (`/block/<height>`): time, difficulty, finality, transaction count, the reward breakdown (miner, burnt, finalization, finalization proof) and the block's 1,024-bit QUBO solution drawn as a 32x32 grid, with previous/next navigation and a link to the explorer. Block numbers in the Overview table open these pages.
 - **Charts:** the QUBO objective per block and mining difficulty over the last 40 blocks.
 - **Deploy:** connect any EIP-6963 wallet (MetaMask, Rabby, ...) and create a fixed-supply ERC-20 on QMS Testnet without writing code. Tokens are created through an on-chain factory, so usage is measurable: the tab shows how many wallets have created how many tokens. The app adds and switches the network, shows your QMS balance, estimates the deploy cost and points you to the faucet when you need gas.
 - **English and Turkish**, remembered across visits, with locale-aware number formatting.
@@ -61,6 +62,10 @@ The QUBO endpoint returns HTTP 429 after roughly 27 to 30 requests in a short wi
 - **Shared response:** the CDN serves one response to all visitors for 4 s, so explorer traffic does not grow with the number of visitors.
 
 From a cold start, all 40 blocks have QUBO data within about a minute.
+
+QUBO data is matched to blocks by block hash, so after a chain reorganization the new block's QUBO is fetched again; a QUBO response that belongs to a different block is not shown. Only finalized blocks' QUBOs are cached for a long time.
+
+Block pages are fetched only when someone opens one: at most one block request and one QUBO request, both cached (finalized blocks whose difficulty and rewards are filled in for days, everything else for seconds, since the explorer can mark a block finalized before those fields arrive). Links to block pages do not prefetch. While the explorer's `Retry-After` is in effect, block pages send no requests and show a "Try again" button instead of retrying on their own. Whether a block is in the future is checked against the QMS RPC, not the explorer. Block pages are `noindex, nofollow`; `robots.txt` does not block them, so link previews keep working.
 
 ## Local setup
 
@@ -110,10 +115,10 @@ The tests cover the supply going to the creator, the `TokenCreated` event, `uniq
 
 ```
 src/
-  app/              layout, page, /api/pulse route, Open Graph image, icon
-  components/       Dashboard, BlocksTable, Charts, DeployToken, FactoryStatsLine, FinalitySteps, WalletIcon
+  app/              layout, page, block/[height] page, /api/pulse route, Open Graph image, icon
+  components/       block/ (block page), Dashboard, BlocksTable, Charts, DeployToken, FactoryStatsLine, FinalitySteps, LangSwitch, WalletIcon
   hooks/            usePulse (polling), useDeployFunds (balance and cost), useFactoryStats, useFinality, useLang
-  lib/              qms (explorer client), rpc, factory, i18n, format, wallet, chain, ui
+  lib/              qms (explorer client), blockPage, rpc, factory, i18n, format, wallet, chain, ui
 ```
 
 ## License
@@ -124,7 +129,7 @@ src/
 
 ## Türkçe
 
-QMS Pulse, QMS Testnet için canlı bir Proof-of-Useful-Work panelidir. QMS'te her blok, 1.024 değişkenli bir QUBO optimizasyon problemini çözer; panel her bloğun QUBO sonucunu, madencilik zorluğunu ve kesinleşme durumunu gösterir. Her blok farklı bir problem çözdüğü için sonuçlar bloklar arasında birebir kıyaslanamaz. Deploy sekmesinden kod yazmadan kendi ERC-20 token'ını oluşturabilirsin. Token'lar zincirdeki bir factory üzerinden oluşturulur ([`0xc0285A3396Fe14EEdf4342b202101eA399864F83`](https://testnet.qmsscan.io/address/0xc0285A3396Fe14EEdf4342b202101eA399864F83)); sekme kaç cüzdanın kaç token oluşturduğunu gösterir.
+QMS Pulse, QMS Testnet için canlı bir Proof-of-Useful-Work panelidir. QMS'te her blok, 1.024 değişkenli bir QUBO optimizasyon problemini çözer; panel her bloğun QUBO sonucunu, madencilik zorluğunu ve kesinleşme durumunu gösterir. Her blok farklı bir problem çözdüğü için sonuçlar bloklar arasında birebir kıyaslanamaz. Deploy sekmesinden kod yazmadan kendi ERC-20 token'ını oluşturabilirsin. Token'lar zincirdeki bir factory üzerinden oluşturulur ([`0xc0285A3396Fe14EEdf4342b202101eA399864F83`](https://testnet.qmsscan.io/address/0xc0285A3396Fe14EEdf4342b202101eA399864F83)); sekme kaç cüzdanın kaç token oluşturduğunu gösterir. Her bloğun ödül dağılımını ve 1.024 bitlik QUBO çözümünü `/block/<numara>` sayfasında görebilirsin.
 
 - Yerelde çalıştırmak için: `npm install` ve `npm run dev` (Node.js 20.9 veya üstü).
 - Vercel'e deploy için ortam değişkeni gerekmez.

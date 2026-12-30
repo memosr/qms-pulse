@@ -5,9 +5,17 @@ const LOCALES: Record<Lang, string> = { en: "en-US", tr: "tr-TR" };
 
 export const formatInt = (n: number, lang: Lang): string => n.toLocaleString(LOCALES[lang]);
 
-// Çok büyük sayıları kısa gösterir (ör. 1,2 Mn); tam değer title ile verilebilir
-export const formatCompact = (value: string, lang: Lang): string =>
-  new Intl.NumberFormat(LOCALES[lang], { notation: "compact", maximumFractionDigits: 2 }).format(Number(value));
+// "{height}" gibi yer tutucuları doldurur
+export const fill = (template: string, vars: Record<string, string>): string =>
+  template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
+
+// Sunucu ve tarayıcı aynı metni üretsin diye saat dilimi UTC'ye sabitlenir (hydration uyuşmazlığı olmaz)
+export const formatUtc = (iso: string, lang: Lang): string =>
+  `${new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }).format(new Date(iso))} UTC`;
+
+// Explorer'dan metin olarak gelen tam sayıyı tam haliyle biçimlendirir (TR 7.466, EN 7,466).
+// Kısa biçim TR'de "7,47 B" gibi yanlış okunabilen sonuçlar veriyordu.
+export const formatIntString = (value: string, lang: Lang): string => BigInt(value).toLocaleString(LOCALES[lang]);
 
 // QUBO sonucu ~10^21 büyüklüğünde; gösterimde 3 anlamlı basamak yeterli
 export const formatSci = (value?: string | bigint | null): string =>
