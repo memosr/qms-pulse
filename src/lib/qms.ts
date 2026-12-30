@@ -25,8 +25,7 @@ export type Qubo = {
 // Blok sayfası için: çözüm bitleri ve QUBO'nun ait olduğu blok hash'i de gerekir
 export type QuboDetail = Qubo & { solution: string; executionBlockHash: string };
 
-// Explorer'daki ödül dağılımı (wei, ondalık metin: önbellek ve istemciye JSON olarak taşınır).
-// finalization, kesinleşmemiş blokta henüz 0 olabilir.
+// Explorer'daki ödül dağılımı (wei, ondalık metin: önbellek ve istemciye JSON olarak taşınır)
 export type RewardBreakdown = { miner: string; burnt: string; finalization: string; finalizationProof: string };
 
 export type BlockDetail = BlockSummary & { hash: string; rewards: RewardBreakdown | null };
@@ -120,6 +119,8 @@ function parseRewards(r: unknown): RewardBreakdown | null {
   if (!isUintString(miner) || !isUintString(burnt) || !isUintString(finalization) || !isUintString(finalization_proof)) {
     return null;
   }
+  // Madenci ödülü her blokta pozitiftir; 0 ise explorer dağılımı henüz doldurmamıştır
+  if (miner === "0") return null;
   return { miner, burnt, finalization, finalizationProof: finalization_proof };
 }
 
@@ -182,7 +183,12 @@ export async function getQubo(height: number, blockHash: string, finalized: bool
   return qubo;
 }
 
-// Tek blok: kesinleşmişse günlerce, değilse birkaç saniye önbellekte. 404 kısa süre null olarak tutulur.
+// Explorer bir bloğu difficulty ve ödüller dolmadan "finalized" gösterebilir; böyle bir yanıt
+// uzun süre önbellekte kalırsa eksik veri günlerce görünür. Uzun önbellek yalnızca her şey dolunca.
+export const isBlockSettled = (b: BlockDetail): boolean =>
+  b.finality === "finalized" && b.difficulty !== null && b.rewards !== null;
+
+// Tek blok: kesinleşmiş ve verisi tamamsa günlerce, değilse birkaç saniye önbellekte. 404 kısa süre null olarak tutulur.
 export async function getBlock(height: number): Promise<BlockDetail | null> {
   "use cache";
 
@@ -192,7 +198,7 @@ export async function getBlock(height: number): Promise<BlockDetail | null> {
     return null;
   }
   const block = parseBlockDetail(raw as RawBlock, height);
-  cacheLife(block.finality === "finalized" ? LONG_CACHE : SHORT_CACHE);
+  cacheLife(isBlockSettled(block) ? LONG_CACHE : SHORT_CACHE);
   return block;
 }
 

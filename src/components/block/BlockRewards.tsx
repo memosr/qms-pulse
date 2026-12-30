@@ -4,7 +4,7 @@ import { formatQms } from "@/lib/format";
 
 type Props = { rewards: RewardBreakdown | null; isFinal: boolean; t: Dict; lang: Lang };
 
-// Explorer'ın verdiği dört alan ayrı satırlarda gösterilir; toplanmaz
+// Explorer'ın verdiği dört alan ayrı satırlarda ve olduğu gibi gösterilir; toplanmaz, 0 yorumlanmaz
 export default function BlockRewards({ rewards, isFinal, t, lang }: Props) {
   const rows: [string, string][] = rewards
     ? [
@@ -14,7 +14,6 @@ export default function BlockRewards({ rewards, isFinal, t, lang }: Props) {
         [t.rewardFinalizationProof, rewards.finalizationProof],
       ]
     : [];
-  const finalizationPending = rewards !== null && !isFinal && rewards.finalization === "0";
 
   return (
     <section aria-labelledby="rewards-heading" className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
@@ -31,9 +30,11 @@ export default function BlockRewards({ rewards, isFinal, t, lang }: Props) {
           ))}
         </dl>
       ) : (
-        <p className="mt-2 text-sm text-slate-400">{t.rewardsUnavailable}</p>
+        <p role="status" className="mt-2 text-sm text-slate-400">
+          {t.rewardsNotReady}
+        </p>
       )}
-      {finalizationPending && <p className="mt-2 text-xs text-amber-300">{t.rewardFinalizationPending}</p>}
+      {!isFinal && <p className="mt-2 text-xs text-amber-300">{t.rewardsMayChange}</p>}
     </section>
   );
 }

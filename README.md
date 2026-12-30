@@ -65,7 +65,7 @@ From a cold start, all 40 blocks have QUBO data within about a minute.
 
 QUBO data is matched to blocks by block hash, so after a chain reorganization the new block's QUBO is fetched again; a QUBO response that belongs to a different block is not shown. Only finalized blocks' QUBOs are cached for a long time.
 
-Block pages are fetched only when someone opens one: at most one block request and one QUBO request, both cached (finalized blocks for days, newer blocks for seconds). Links to block pages do not prefetch. While the explorer's `Retry-After` is in effect, block pages send no requests and show a "Try again" button instead of retrying on their own. Whether a block is in the future is checked against the QMS RPC, not the explorer. Block pages are `noindex, nofollow`; `robots.txt` does not block them, so link previews keep working.
+Block pages are fetched only when someone opens one: at most one block request and one QUBO request, both cached (finalized blocks whose difficulty and rewards are filled in for days, everything else for seconds, since the explorer can mark a block finalized before those fields arrive). Links to block pages do not prefetch. While the explorer's `Retry-After` is in effect, block pages send no requests and show a "Try again" button instead of retrying on their own. Whether a block is in the future is checked against the QMS RPC, not the explorer. Block pages are `noindex, nofollow`; `robots.txt` does not block them, so link previews keep working.
 
 ## Local setup
 

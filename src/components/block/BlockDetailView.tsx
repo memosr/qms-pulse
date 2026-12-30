@@ -69,7 +69,14 @@ function Summary({ block, t, lang }: { block: BlockDetail; t: Dict; lang: Lang }
   const isFinal = block.finality === "finalized";
   const items: [string, ReactNode][] = [
     [t.blockTime, formatUtc(block.timestamp, lang)],
-    [t.difficulty, block.difficulty ? <span title={block.difficulty}>{formatCompact(block.difficulty, lang)}</span> : "-"],
+    [
+      t.difficulty,
+      block.difficulty ? (
+        <span title={block.difficulty}>{formatCompact(block.difficulty, lang)}</span>
+      ) : (
+        <span className="font-normal text-slate-400">{t.notReady}</span>
+      ),
+    ],
     [
       t.blockFinality,
       <span key="f" className={`rounded-full px-2 py-0.5 text-xs ${isFinal ? "bg-emerald-900 text-emerald-300" : "bg-amber-900 text-amber-300"}`}>
